@@ -151,15 +151,21 @@ def load_app(appFile, frame=rootF, hidden=False, index=0, yoff=0, onOpen=None):
                     onOpen()
                 OpenApp(appFile, None)
             
-            appButton = ctk.CTkButton(frame, width=IconSize, height=IconSize, text="", command=TempF, fg_color="#634681", hover=False, corner_radius=0)
-            pws.set_opacity(appButton, color="#634681")
+            appButton = ctk.CTkButton(frame, width=IconSize, height=IconSize, text="", command=TempF, fg_color="#000001", hover=False, corner_radius=0)
+            appLabel = ctk.CTkLabel(frame, width=50, height=15, text=appName, fg_color="#000001", bg_color="#000001", font=("Arial", 13))
+            pws.set_opacity(appButton, color="#000001")
+            pws.set_opacity(appLabel, color="#000001")
             if ctkImg != None:
                 appButton.configure(image=ctkImg)
             ty = index // grid_MaxTY
 
             tx = (index - (ty * grid_MaxTY)) + 0.2
+
+            xpl = (tx*IconSize)+(5*tx)
+            ypl = (ty*IconSize)+yoff
             print("loading", appName, tx, ty, (tx*IconSize), (ty*IconSize)+yoff)
-            appButton.place(x=(tx*IconSize)+(5*tx), y=(ty*IconSize)+yoff)
+            appButton.place(x=xpl, y=ypl)
+            appLabel.place(x=xpl+5, y=(ypl+IconSize)+5)
         print("imported app with name:", appName, index)
        # pass #loading stuff
     else:
