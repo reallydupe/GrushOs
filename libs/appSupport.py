@@ -1,0 +1,162 @@
+import os
+from pathlib import Path
+import customtkinter as ctk
+import pywinstyles as pws
+import importlib.util
+import importlib.machinery
+import sys
+from PIL import Image
+
+used_res_x = 480
+used_res_y = 640
+
+currentFolder = Path(__file__).parent
+root = currentFolder.parent
+
+imgs = root / "imgs"
+placeholder_ico = imgs / "placeholder_icon.png"
+
+def load_source(modname, filename):
+    loader = importlib.machinery.SourceFileLoader(modname, filename)
+    spec = importlib.util.spec_from_file_location(modname, filename, loader=loader)
+    module = importlib.util.module_from_spec(spec)
+
+    sys.modules[modname] = module
+    
+    loader.exec_module(module)
+    
+    return module
+
+
+def load_source_for_conf(modname, filename):
+    if modname in sys.modules:
+        return sys.modules[modname]
+
+    loader = importlib.machinery.SourceFileLoader(modname, filename)
+    spec = importlib.util.spec_from_file_location(modname, filename, loader=loader)
+    module = importlib.util.module_from_spec(spec)
+
+    sys.modules[modname] = module
+    
+    try:
+        loader.exec_module(module)
+    except Exception:
+        sys.modules.pop(modname, None)
+        raise
+    
+    return module
+
+tempVars = load_source_for_conf("tempVarss", str(currentFolder / "tempVarStorage.py"))
+
+rootF = None
+def DefineRootFrame(frame):
+    global rootF
+    rootF = frame
+
+appClasses = {}
+
+def OpenApp(App, rootFrame):
+    if App in appClasses:
+        appClass = appClasses[App]
+
+        fx, fy = appClass.placementCoords
+
+        #appClass.appFrame.configure(master=rootFrame)
+        pws.set_opacity(appClass.appFrame, 1)
+        appClass.appFrame.place(x=fx, y=fy)
+
+
+def CloseAllApps():
+    for i in appClasses:
+        Tclass = appClasses[i]
+        try:
+            pws.set_opacity(Tclass.appFrame, 0)
+        except Exception as e:
+            print(f"[ERROR] Failed to close app {i} because of {e}")
+prevIconPos = None
+
+IconSize = 50
+
+placeholder_arr = {
+    "light": placeholder_ico,
+    "dark": placeholder_ico
+}
+
+grid_MaxTX = 8
+grid_MaxTY = 5
+
+def load_app(appFile, frame=rootF, hidden=False, index=0, yoff=0, onOpen=None):
+    global rootF
+    if rootF != None or frame != None:
+        print(frame)
+        
+        fileConts = ""
+        #with open(appFile, "r", encoding = 'utf-8') as e:
+        #    fileConts = e.read()
+        #print(fileConts)
+        #with open(currentFolder / "tempAppFile.py", "w", encoding = 'utf-8') as e:
+        #    e.write(fileConts)
+        AppTemp = load_source("appTemp", str(appFile))
+        AppClass = AppTemp.App
+        pws.set_opacity(AppClass.appFrame, 0)
+      #  try:
+      #      if AppClass.frameAutoResize == True:
+      #          hg, hy = tempVars.GetStuff()
+      #          AppClass.appFrame.configure(width=hg, height=hy)
+      #  except Exception as e:
+      #      print(f"[ERROR] Failed auto resizing because of: {e}")
+        appClasses[appFile] = AppClass
+        if hidden != True:
+            singleIcon = False
+            firstIco = None
+            appIcons = None
+            if hasattr(AppClass, "icons") and isinstance(AppClass.icons, dict):
+                appIcons = AppClass.icons
+            else: appIcons = placeholder_arr
+
+            try:
+                if appIcons != None:
+                    if len(appIcons) == 1:
+                        singleIcon = True
+                        for i in appIcons:
+                            firstIco = appIcons[i]
+                            break
+                    elif len(appIcons) < 1: appIcons = placeholder_arr
+                else: appIcons = placeholder_arr
+
+            except Exception as e: appIcons = placeholder_arr
+
+            ctkImg = None
+            appName = AppClass.AppName
+            if singleIcon == True:
+                ctkImg = ctk.CTkImage(light_image=Image.open(firstIco), dark_image=Image.open(firstIco), size=(IconSize, IconSize))
+            else:
+                ctkImg = ctk.CTkImage(light_image=Image.open(appIcons["light"]), dark_image=Image.open(appIcons["dark"]), size=(IconSize, IconSize))
+
+            def TempF():
+                global Frame
+
+                if onOpen != None:
+                    onOpen()
+                OpenApp(appFile, None)
+            
+            appButton = ctk.CTkButton(frame, width=IconSize, height=IconSize, text="", command=TempF, fg_color="#634681", hover=False, corner_radius=0)
+            pws.set_opacity(appButton, color="#634681")
+            if ctkImg != None:
+                appButton.configure(image=ctkImg)
+            ty = index // grid_MaxTY
+
+            tx = (index - (ty * grid_MaxTY)) + 0.2
+            print("loading", appName, tx, ty, (tx*IconSize), (ty*IconSize)+yoff)
+            appButton.place(x=(tx*IconSize)+(5*tx), y=(ty*IconSize)+yoff)
+        print("imported app with name:", appName, index)
+       # pass #loading stuff
+    else:
+        print("[WARNING] Failed app loading because there is no set root frame to load into")
+
+def get_all_apps(frame):
+    print("Unimplemented")
+
+def loading_seq(frame):
+    for i in get_all_apps:
+        load_app(i)
