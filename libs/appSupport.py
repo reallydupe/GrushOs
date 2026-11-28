@@ -54,16 +54,27 @@ def DefineRootFrame(frame):
     rootF = frame
 
 appClasses = {}
-
-def OpenApp(App, rootFrame):
+#too lazy to cut the "unused" thing out
+def OpenApp(App, unused):
     if App in appClasses:
         appClass = appClasses[App]
 
         fx, fy = appClass.placementCoords
 
         #appClass.appFrame.configure(master=rootFrame)
-        pws.set_opacity(appClass.appFrame, 1)
+
+        #why animation no work ):
         appClass.appFrame.place(x=fx, y=fy)
+        pws.set_opacity(appClass.appFrame, 0)
+
+        uuh = 0
+        for _ in range(1, 10):
+            uuh += 0.1
+            print(uuh)
+            pws.set_opacity(appClass.appFrame, uuh)
+            time.sleep(0.01)
+
+        pws.set_opacity(appClass.appFrame, 1)
 
 
 def CloseAllApps():
