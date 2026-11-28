@@ -1,9 +1,9 @@
 #Grush Os
 
 Hi, thanks for checking out this project
-This isn't really an os its just a python ctk "os" like thingy i made
+This isn't really an os, its just a python ctk "os" like thingy i made
 
-There's app support on this and also there is an example app so you get the hang of it
+There's app support on this oh and also there is an example app so you get the hang of it
 (Btw the app making on this isnt hard if you have experience with tk or ctk)
 
 There is currently some apps:
@@ -16,6 +16,6 @@ grushstor - meant to be an app store but im too lazy to get servers or figure ou
 Oh also do:
 pip install ctk pillow threading
 
-(also threading is for the config window so if you don't need it you can cut it out its at ~line 121)
+(also threading is for the config window so if you don't need it you can cut it out, its at ~line 121)
 
 Idk what else to put here so bye
