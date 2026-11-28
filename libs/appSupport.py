@@ -94,13 +94,13 @@ placeholder_arr = {
     "light": placeholder_ico,
     "dark": placeholder_ico
 }
-
-grid_MaxTX = 8
-grid_MaxTY = 5
+                 #Somehow got them messed up
+grid_MaxTX = 6 #-1  #TY
+grid_MaxTY = 7  #TX
 
 def load_app(appFile, frame=rootF, hidden=False, index=0, yoff=0, onOpen=None):
     global rootF
-    if rootF != None or frame != None:
+    if (rootF != None or frame != None) and ((index // grid_MaxTY) <= grid_MaxTX):
         print(frame)
         
         fileConts = ""
@@ -164,7 +164,7 @@ def load_app(appFile, frame=rootF, hidden=False, index=0, yoff=0, onOpen=None):
             tx = (index - (ty * grid_MaxTY)) + 0.2
 
             xpl = (tx*IconSize)+(5*tx)
-            ypl = (ty*IconSize)+yoff
+            ypl = (ty*IconSize)+yoff+(20*ty)
             print("loading", appName, tx, ty, (tx*IconSize), (ty*IconSize)+yoff)
             appButton.place(x=xpl, y=ypl)
             appLabel.place(x=xpl+5, y=(ypl+IconSize)+5)
@@ -172,10 +172,3 @@ def load_app(appFile, frame=rootF, hidden=False, index=0, yoff=0, onOpen=None):
        # pass #loading stuff
     else:
         print("[WARNING] Failed app loading because there is no set root frame to load into")
-
-def get_all_apps(frame):
-    print("Unimplemented")
-
-def loading_seq(frame):
-    for i in get_all_apps:
-        load_app(i)
