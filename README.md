@@ -8,10 +8,10 @@ There's app support on this oh and also there is an example app so you get the h
 
 There is currently some apps:
 
-Clicker - Test app i made
-claude_yt - AI Generated claude port of yt to this
-example - self-explanatory
-grushstor - meant to be an app store but im too lazy to get servers or figure out github repo stuff
+Clicker - Test app i made \n
+claude_yt - AI Generated claude port of yt to this \n
+example - self-explanatory \n
+grushstor - meant to be an app store but im too lazy to get servers or figure out github repo stuff \n
 
 Oh also do:
 pip install ctk pillow threading
