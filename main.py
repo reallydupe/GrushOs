@@ -105,10 +105,8 @@ pws.set_opacity(timeLbl, color="#000001")
 """
 TODO:
 Notifications
-Normal desktop app placements
-placeholder icons
 manual installing
-custom app file format mb?
+custom app file format maybe?
 """
 
 #--Navbar icons--
