@@ -6,6 +6,7 @@ import importlib.util
 import importlib.machinery
 import sys
 from PIL import Image
+import time
 
 used_res_x = 480
 used_res_y = 640
@@ -75,6 +76,7 @@ def OpenApp(App, unused):
             time.sleep(0.01)
 
         pws.set_opacity(appClass.appFrame, 1)
+
 
 
 def CloseAllApps():
