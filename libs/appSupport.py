@@ -98,6 +98,55 @@ placeholder_arr = {
 grid_MaxTX = 6 #-1  #TY
 grid_MaxTY = 7  #TX
 
+loadedAppClasses = []
+
+def GetClassByName(name, cached):
+    for i in cached:
+        if cached[i].AppName == name:
+            return cached[i]
+    return None
+
+def GetAppIcon(AppName, cached):
+  #  print(loadedAppClasses)
+    rc = 0
+
+    appClass = GetClassByName(AppName, cached)
+
+    appIcons = []
+    print("1")
+    if appClass == None: print("No classed returned by name"); return placeholder_arr
+    print("22")
+    if hasattr(appClass, "icons") and isinstance(appClass.icons, dict):
+        rc = 1
+        print("=================================================YEAH===========")
+        appIcons = appClass.icons
+    else: 
+        print("44")
+        appIcons = placeholder_arr
+        print("Class has no icon dictionary")
+    print("2")
+    try:
+        if appIcons != None:
+            if len(appIcons) == 1:
+                print("l1")
+                singleIcon = True
+                for i in appIcons:
+                    firstIco = appIcons[i]
+                    rc = 2
+                    print("!?!?!?!?!?!?!? BREAK")
+                    break
+            elif len(appIcons) < 1: print("apl < 1", len(appIcons), appIcons, appClass); rc=4; appIcons = placeholder_arr
+        else: print("no app icons detected"); appIcons = placeholder_arr
+    
+    except Exception as e: print("Exception:", e); appIcons = placeholder_arr
+
+    if len(appIcons) <= 0:
+        rc = 3
+        print("No app icons loaded")
+        appIcons = appClass.icons
+
+    return appIcons 
+
 def load_app(appFile, frame=rootF, hidden=False, index=0, yoff=0, onOpen=None):
     global rootF
     if (rootF != None or frame != None) and ((index // grid_MaxTY) <= grid_MaxTX):
@@ -168,7 +217,9 @@ def load_app(appFile, frame=rootF, hidden=False, index=0, yoff=0, onOpen=None):
             print("loading", appName, tx, ty, (tx*IconSize), (ty*IconSize)+yoff)
             appButton.place(x=xpl, y=ypl)
             appLabel.place(x=xpl+5, y=(ypl+IconSize)+5)
+        loadedAppClasses.append(AppClass)
         print("imported app with name:", appName, index)
+        return appClasses
        # pass #loading stuff
     else:
         print("[WARNING] Failed app loading because there is no set root frame to load into")
