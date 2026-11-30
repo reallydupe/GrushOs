@@ -262,24 +262,24 @@ def Upd():
     timeSinceLastTick += 1
    # pws.set_opacity(main_frame, currentOpacity)
 
-    print("mkv", move_queue)
+#    print("mkv", move_queue)
     try:
         for element in move_queue:
-            print("moving", element)
+     #       print("moving", element)
         #  print("plinf", element.place_info())
             plinf = element._parent_frame.place_info()
-            print("plinf", element.place_info())
+    #        print("plinf", element.place_info())
         # if len(plinf) == 0: continue
             TargetYPos = move_queue[element]
         #   CurrentyPos = int(element.place_info().get("y"))
             CurrentyPos = int(plinf.get("y"))
-            print("element", CurrentyPos, TargetYPos)
+   #         print("element", CurrentyPos, TargetYPos)
             if CurrentyPos < TargetYPos:
                 element.place(y=CurrentyPos+5)
             elif CurrentyPos > TargetYPos:
                 element.place(y=CurrentyPos-5)
             elif CurrentyPos == TargetYPos:
-                print("DOne", element)
+  #              print("DOne", element)
                 move_queue.pop(element)
     except Exception as e: pass #well, too bad
 
