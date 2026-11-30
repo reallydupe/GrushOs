@@ -6,6 +6,8 @@ import pathlib
 import datetime
 import libs.appSupport as aps
 import libs.tempVarStorage as TVS 
+import libs.notif_service as nServ
+import os
 
 currentDir = pathlib.Path(__file__).parent
 imgsFolder = currentDir / "imgs"
@@ -13,16 +15,24 @@ appsFolder = currentDir / "apps"
 
 ico_placeholder = imgsFolder / "placeholder_icon.png"
 
+notifJs = currentDir / "notif_storage.json"
+
+if not notifJs.exists():
+    with open(notifJs, "w") as e:
+        e.write("{}")
+
 #------------NAVBAR Icons---------
 #=====Paths=====
 homeIco = imgsFolder / "home.png"
 backIco = imgsFolder / "back.png"
 recentIco = imgsFolder / "recent.png"
+notif_slider = imgsFolder / "notif_bar_button.png"
 
 #=====PIL=====
 homeImg = Image.open(homeIco)
 backImg = Image.open(backIco)
 recentImg = Image.open(recentIco)
+nPil = Image.open(notif_slider)
 
 plchIco = Image.open(ico_placeholder)
 
@@ -36,7 +46,7 @@ ctkForm_battery = ctk.CTkImage(light_image=bt_ico_full, dark_image=bt_ico_full, 
 bg = imgsFolder / "bg.png"
 bgPil = Image.open(bg)
 
-navbarImgs = [recentImg, homeImg, backImg]
+navbarImgs = [recentImg, homeImg, backImg, nPil]
 
 used_res_x = 480
 used_res_y = 640
@@ -111,7 +121,7 @@ custom app file format maybe?
 
 #--Navbar icons--
 EstSpaceTake = (totalNavbarIco * navbarPad) + (totalNavbarIco * NavbarIco)
-IcoPlacementStart = (used_res_x / 2.5) - (EstSpaceTake / 2)
+IcoPlacementStart = (used_res_x / 2.5) - (EstSpaceTake / 2) - 30
 
 navbarComp = []  #check navbar imgs dict for sequence of icos
 
@@ -144,8 +154,80 @@ def appClose():
     global isAppOpened
     isAppOpened = False
 
-boundFuncsByIndx = {  #[recentImg, homeImg, backImg]
-    2: appClose
+move_queue = {}  #format = Elelement: YPos
+
+
+
+blackScreenMode = False
+currentOpacity = 1
+fadeAnimStep = 0.1
+framesPassedToUpd = 0
+appsLoaded = False
+
+IconSize = 50
+
+isAppOpened = False
+
+targetNotifY = 0
+timeSinceLastTick = 0
+
+def AppActReg():
+    global isAppOpened
+    print("App Opened")
+    isAppOpened = True
+
+cachedClasses = []
+if appsLoaded == False:
+    indx = 0
+    for entry in os.scandir(appsFolder):
+        if entry.is_file():
+            print(entry.path)
+            cachedClasses = aps.load_app(entry.path, main_frame, False, indx, notif_height+15, AppActReg)
+        indx += 1
+    appsLoaded = True
+
+excptBtn = None
+notifDrawer = None
+drawer_stat = False
+
+def close_drawer():
+    global move_queue
+    global notifDrawer
+    global excptBtn
+    global drawer_stat
+
+    nServ.cleanDrawer(notifDrawer, excptBtn)
+    move_queue[notifDrawer]=-used_res_y-20
+    
+    drawer_stat = False
+    print(move_queue)
+
+
+def drawer_Open():
+    global excptBtn
+    global notifDrawer
+    global drawer_stat
+    if drawer_stat == True: return
+    if notifDrawer == None: notifDrawer = ctk.CTkScrollableFrame(root, width=used_res_x-30, height=used_res_y, fg_color="white")
+    if excptBtn == None: excptBtn=ctk.CTkButton(notifDrawer, text="Close", command=close_drawer)
+    excptBtn.pack(anchor="w", padx=(25, 0), pady=(10, 0))
+    pws.set_opacity(notifDrawer._parent_frame, value=0.7)
+    notifDrawer.place(x=15, y=-used_res_y)
+
+
+    nServ.loadNotificationsDrawer(notifDrawer, cachedClasses, 10)
+
+    move_queue[notifDrawer]=0
+
+    
+    drawer_stat = True
+
+
+
+boundFuncsByIndx = {  #[recentImg, homeImg, backImg, notifButton]
+    2: appClose,
+    4: drawer_Open
+
 }
 
 index = 0
@@ -165,19 +247,8 @@ for i in navbarImgs:
 aps.DefineRootFrame(main_frame)
 
 
-blackScreenMode = False
-currentOpacity = 1
-fadeAnimStep = 0.1
-framesPassedToUpd = 0
-appsLoaded = False
-import os
 
-IconSize = 50
-
-isAppOpened = False
-
-targetNotifY = 0
-timeSinceLastTick = 0
+nServ.loadNotificationIcons(notif_bar, 8, cachedClasses)
 def Upd():
     global timeLbl
     global currentOpacity
@@ -187,8 +258,30 @@ def Upd():
     global targetNotifY
     global isAppOpened
     global timeSinceLastTick
+    global move_queue
     timeSinceLastTick += 1
    # pws.set_opacity(main_frame, currentOpacity)
+
+    print("mkv", move_queue)
+    try:
+        for element in move_queue:
+            print("moving", element)
+        #  print("plinf", element.place_info())
+            plinf = element._parent_frame.place_info()
+            print("plinf", element.place_info())
+        # if len(plinf) == 0: continue
+            TargetYPos = move_queue[element]
+        #   CurrentyPos = int(element.place_info().get("y"))
+            CurrentyPos = int(plinf.get("y"))
+            print("element", CurrentyPos, TargetYPos)
+            if CurrentyPos < TargetYPos:
+                element.place(y=CurrentyPos+5)
+            elif CurrentyPos > TargetYPos:
+                element.place(y=CurrentyPos-5)
+            elif CurrentyPos == TargetYPos:
+                print("DOne", element)
+                move_queue.pop(element)
+    except Exception as e: pass #well, too bad
 
     if timeSinceLastTick >= 0:
         if isAppOpened == True:
@@ -206,20 +299,6 @@ def Upd():
     elif plcY > targetNotifY:
         notif_bar.place(y=plcY-1)
 
-    def AppActReg():
-        global isAppOpened
-        print("App Opened")
-        isAppOpened = True
-
-    if appsLoaded == False:
-        indx = 0
-        for entry in os.scandir(appsFolder):
-            if entry.is_file():
-                print(entry.path)
-                aps.load_app(entry.path, main_frame, False, indx, notif_height+15, AppActReg)
-            indx += 1
-        appsLoaded = True
-
    # if TVS.getRoot() != None and appsLoaded == False:
    #     print(TVS.getRoot(), appsLoaded)
    #     appsLoaded = True
@@ -228,7 +307,7 @@ def Upd():
     if framesPassedToUpd >= 30:
         framesPassedToUpd = 0
         nav_bar.lift()
-        notif_bar.lift()
+        #notif_bar.lift()
 
     framesPassedToUpd += 1
     #print(framesPassedToUpd)
