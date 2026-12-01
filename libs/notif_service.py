@@ -8,6 +8,7 @@ import customtkinter as ctk
 import pywinstyles as pws
 import importlib.util
 import importlib.machinery
+import os
 
 def load_source(modname, filename):
     loader = importlib.machinery.SourceFileLoader(modname, filename)
@@ -27,9 +28,38 @@ jsNot = rootDir / "notif_storage.json"
 libDir = rootDir / "libs"
 appLoadLib = libDir / "appSupport.py"
 
+AppDRoam = os.getenv('APPDATA')
+AppDRoot = Path(AppDRoam).parent
+AppDLocal = AppDRoot / "Local"
+storage_F = AppDLocal / "GrushOs"
+
+jsNot = storage_F / "notif_storage.json"
+
 appSMod = load_source("AppSupp", f"{appLoadLib}")
 
 cachedNotifs = {}
+
+
+bindedS = []
+def bindNotifAdded(funct):
+    global bindedS
+    bindedS.append(funct)
+
+def notifAddedCallback(id):
+    global bindedS
+    for i in bindedS:
+        i(id)
+
+bindedSD = []
+def bindNotifRemoved(funct):
+    global bindedS
+    bindedS.append(funct)
+
+def notifAddedRemoved(id):
+    global bindedS
+    for i in bindedS:
+        i(id)
+
 
 def getTime():
     x = dt.datetime.now()
@@ -70,6 +100,7 @@ def AddNotification(notification, appName):
         "time": getTime()
     }
     with open(jsNot, "w", encoding="utf-8") as e: json.dump(currJson, e, indent=4)
+    notifAddedCallback(NotifId)
 
 def GetDataById(id):
     with open(jsNot, "r", encoding="utf-8") as e: 
@@ -81,6 +112,8 @@ def GetNotifications():
     with open(jsNot, "r", encoding="utf-8") as e: return json.load(e)
 
 def ClearNotifications():
+    for i in GetNotifications():
+        notifAddedRemoved(i) #i is the id cuz of how py handles {} for loops
     with open(jsNot, "w", encoding="utf-8") as e: json.dump({}, e)
 
 
@@ -113,6 +146,7 @@ def loadNotificationIcons(root, max_count, cached, IcoSize=45):
 
         print(icons)
         index += 1
+
 
     
 def loadNotificationsDrawer(root, cached, max=5,  fw=450):
