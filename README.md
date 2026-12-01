@@ -19,7 +19,7 @@ grushstor - meant to be an app store but im too lazy to get servers or figure ou
 
 Oh also do:
 
-pip install ctk pillow threading pywinstyles
+pip install customtkinter pillow threading pywinstyles
 
 (also threading is for the config window so if you don't need it you can cut it out, its at ~line 121)
 
