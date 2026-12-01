@@ -15,7 +15,14 @@ appsFolder = currentDir / "apps"
 
 ico_placeholder = imgsFolder / "placeholder_icon.png"
 
-notifJs = currentDir / "notif_storage.json"
+AppDRoam = os.getenv('APPDATA')
+AppDRoot = pathlib.Path(AppDRoam).parent
+AppDLocal = AppDRoot / "Local"
+storage_F = AppDLocal / "GrushOs"
+
+os.makedirs(storage_F, exist_ok=True)
+
+notifJs = storage_F / "notif_storage.json"
 
 if not notifJs.exists():
     with open(notifJs, "w") as e:
@@ -171,10 +178,17 @@ isAppOpened = False
 targetNotifY = 0
 timeSinceLastTick = 0
 
+def notifAdded(unused=None):
+    #unused thing is the notification id
+    nServ.cleanDrawer(notif_bar, None)
+    nServ.loadNotificationIcons(notif_bar, 8, cachedClasses)
+
 def AppActReg():
     global isAppOpened
     print("App Opened")
     isAppOpened = True
+    notifAdded()
+    
 
 cachedClasses = []
 if appsLoaded == False:
@@ -249,6 +263,14 @@ aps.DefineRootFrame(main_frame)
 
 
 nServ.loadNotificationIcons(notif_bar, 8, cachedClasses)
+
+
+
+nServ.bindNotifAdded(notifAdded)
+nServ.bindNotifRemoved(notifAdded)
+
+
+
 def Upd():
     global timeLbl
     global currentOpacity
