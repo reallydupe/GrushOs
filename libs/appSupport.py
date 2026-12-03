@@ -17,6 +17,8 @@ root = currentFolder.parent
 imgs = root / "imgs"
 placeholder_ico = imgs / "placeholder_icon.png"
 
+warnInjectFile = root / "libs" / "injectWarning.py"
+
 def load_source(modname, filename):
     loader = importlib.machinery.SourceFileLoader(modname, filename)
     spec = importlib.util.spec_from_file_location(modname, filename, loader=loader)
@@ -28,6 +30,7 @@ def load_source(modname, filename):
     
     return module
 
+warnModule = load_source("Wmod", f"{warnInjectFile}")
 
 def load_source_for_conf(modname, filename):
     if modname in sys.modules:
@@ -54,12 +57,22 @@ def DefineRootFrame(frame):
     global rootF
     rootF = frame
 
-appClasses = {}
-#too lazy to cut the "unused" thing out
-def OpenApp(App, unused):
-    if App in appClasses:
-        appClass = appClasses[App]
 
+appClasses = {}
+
+used_res_x = 480
+used_res_y = 640
+
+
+def GetClassByName(name, cached):
+    for i in cached:
+        if cached[i].AppName == name:
+            return cached[i]
+    return None
+
+#too lazy to cut the "unused" thing out
+def OpenApp(App, unused, cache=None):
+    def appopenLogic(appClass):
         fx, fy = appClass.placementCoords
 
         #appClass.appFrame.configure(master=rootFrame)
@@ -76,6 +89,12 @@ def OpenApp(App, unused):
             time.sleep(0.01)
 
         pws.set_opacity(appClass.appFrame, 1)
+    if cache != None:
+        aCls = GetClassByName(App, cache)
+        if aCls == None: return
+        appopenLogic(aCls)
+    if App in appClasses and cache==None:
+        appopenLogic(appClasses[App])
 
 
 
@@ -100,11 +119,12 @@ grid_MaxTY = 7  #TX
 
 loadedAppClasses = []
 
-def GetClassByName(name, cached):
+def Back(cached):
     for i in cached:
-        if cached[i].AppName == name:
-            return cached[i]
-    return None
+        classss = cached[i]
+        if classss != None and hasattr(classss, "onBack") and callable(classss.onBack):
+            classss.onBack()
+        
 
 def GetAppIcon(AppName, cached):
   #  print(loadedAppClasses)
@@ -147,79 +167,100 @@ def GetAppIcon(AppName, cached):
 
     return appIcons 
 
-def load_app(appFile, frame=rootF, hidden=False, index=0, yoff=0, onOpen=None):
-    global rootF
-    if (rootF != None or frame != None) and ((index // grid_MaxTY) <= grid_MaxTX):
-        print(frame)
-        
-        fileConts = ""
-        #with open(appFile, "r", encoding = 'utf-8') as e:
-        #    fileConts = e.read()
-        #print(fileConts)
-        #with open(currentFolder / "tempAppFile.py", "w", encoding = 'utf-8') as e:
-        #    e.write(fileConts)
-        AppTemp = load_source("appTemp", str(appFile))
-        AppClass = AppTemp.App
-        pws.set_opacity(AppClass.appFrame, 0)
-      #  try:
-      #      if AppClass.frameAutoResize == True:
-      #          hg, hy = tempVars.GetStuff()
-      #          AppClass.appFrame.configure(width=hg, height=hy)
-      #  except Exception as e:
-      #      print(f"[ERROR] Failed auto resizing because of: {e}")
-        appClasses[appFile] = AppClass
-        if hidden != True:
-            singleIcon = False
-            firstIco = None
-            appIcons = None
-            if hasattr(AppClass, "icons") and isinstance(AppClass.icons, dict):
-                appIcons = AppClass.icons
-            else: appIcons = placeholder_arr
+def updatetick(cached):
+#    print("1")
+    for i in cached:
+#        print("2", i)
+        classits = cached[i]
+        if classits != None and hasattr(classits, "tick") and callable(classits.tick):
+            classits.tick()
+ #       else:
+#            print("this thing no work")
 
-            try:
-                if appIcons != None:
-                    if len(appIcons) == 1:
-                        singleIcon = True
-                        for i in appIcons:
-                            firstIco = appIcons[i]
-                            break
-                    elif len(appIcons) < 1: appIcons = placeholder_arr
+
+def load_app(appFile, frame=rootF, hidden=False, index=0, yoff=0, onOpen=None):
+    global used_res_x
+    global used_res_y
+    global rootF
+    try:
+        if (rootF != None or frame != None) and ((index // grid_MaxTY) <= grid_MaxTX):
+            print(frame)
+            
+            fileConts = ""
+            #with open(appFile, "r", encoding = 'utf-8') as e:
+            #    fileConts = e.read()
+            #print(fileConts)
+            #with open(currentFolder / "tempAppFile.py", "w", encoding = 'utf-8') as e:
+            #    e.write(fileConts)
+            AppTemp = load_source("appTemp", str(appFile))
+            AppClass = AppTemp.App
+            pws.set_opacity(AppClass.appFrame, 0)
+        #  try:
+        #      if AppClass.frameAutoResize == True:
+        #          hg, hy = tempVars.GetStuff()
+        #          AppClass.appFrame.configure(width=hg, height=hy)
+        #  except Exception as e:
+        #      print(f"[ERROR] Failed auto resizing because of: {e}")
+            appClasses[appFile] = AppClass
+            if hidden != True:
+                singleIcon = False
+                firstIco = None
+                appIcons = None
+                if hasattr(AppClass, "icons") and isinstance(AppClass.icons, dict):
+                    appIcons = AppClass.icons
                 else: appIcons = placeholder_arr
 
-            except Exception as e: appIcons = placeholder_arr
+                try:
+                    if appIcons != None:
+                        if len(appIcons) == 1:
+                            singleIcon = True
+                            for i in appIcons:
+                                firstIco = appIcons[i]
+                                break
+                        elif len(appIcons) < 1: appIcons = placeholder_arr
+                    else: appIcons = placeholder_arr
 
-            ctkImg = None
-            appName = AppClass.AppName
-            if singleIcon == True:
-                ctkImg = ctk.CTkImage(light_image=Image.open(firstIco), dark_image=Image.open(firstIco), size=(IconSize, IconSize))
-            else:
-                ctkImg = ctk.CTkImage(light_image=Image.open(appIcons["light"]), dark_image=Image.open(appIcons["dark"]), size=(IconSize, IconSize))
+                except Exception as e: appIcons = placeholder_arr
 
-            def TempF():
-                global Frame
+                ctkImg = None
+                appName = AppClass.AppName
+                if singleIcon == True:
+                    ctkImg = ctk.CTkImage(light_image=Image.open(firstIco), dark_image=Image.open(firstIco), size=(IconSize, IconSize))
+                else:
+                    ctkImg = ctk.CTkImage(light_image=Image.open(appIcons["light"]), dark_image=Image.open(appIcons["dark"]), size=(IconSize, IconSize))
 
-                if onOpen != None:
-                    onOpen()
-                OpenApp(appFile, None)
-            
-            appButton = ctk.CTkButton(frame, width=IconSize, height=IconSize, text="", command=TempF, fg_color="#000001", hover=False, corner_radius=0)
-            appLabel = ctk.CTkLabel(frame, width=50, height=15, text=appName, fg_color="#000001", bg_color="#000001", font=("Arial", 13))
-            pws.set_opacity(appButton, color="#000001")
-            pws.set_opacity(appLabel, color="#000001")
-            if ctkImg != None:
-                appButton.configure(image=ctkImg)
-            ty = index // grid_MaxTY
+                def TempF():
+                    global Frame
 
-            tx = (index - (ty * grid_MaxTY)) + 0.2
+                    if onOpen != None:
+                        onOpen()
+                    try:
+                        OpenApp(appFile, None)
+                    except Exception as e:
+                        print(f"[{appName}][Crash] Error occured: {e}")
+                        warnModule.warn(f"{appName} Crashed!", f"{appName} Has encountered an error, check logs for more details", (used_res_x, used_res_y))
+                
+                appButton = ctk.CTkButton(frame, width=IconSize, height=IconSize, text="", command=TempF, fg_color="#000001", hover=False, corner_radius=0)
+                appLabel = ctk.CTkLabel(frame, width=50, height=15, text=appName, fg_color="#000001", bg_color="#000001", font=("Arial", 13))
+                pws.set_opacity(appButton, color="#000001")
+                pws.set_opacity(appLabel, color="#000001")
+                if ctkImg != None:
+                    appButton.configure(image=ctkImg)
+                ty = index // grid_MaxTY
 
-            xpl = (tx*IconSize)+(5*tx)
-            ypl = (ty*IconSize)+yoff+(20*ty)
-            print("loading", appName, tx, ty, (tx*IconSize), (ty*IconSize)+yoff)
-            appButton.place(x=xpl, y=ypl)
-            appLabel.place(x=xpl+5, y=(ypl+IconSize)+5)
-        loadedAppClasses.append(AppClass)
-        print("imported app with name:", appName, index)
-        return appClasses
-       # pass #loading stuff
-    else:
-        print("[WARNING] Failed app loading because there is no set root frame to load into")
+                tx = (index - (ty * grid_MaxTY)) + 0.2
+
+                xpl = (tx*IconSize)+(5*tx)
+                ypl = (ty*IconSize)+yoff+(20*ty)
+                print("loading", appName, tx, ty, (tx*IconSize), (ty*IconSize)+yoff)
+                appButton.place(x=xpl, y=ypl)
+                appLabel.place(x=xpl+5, y=(ypl+IconSize)+5)
+            loadedAppClasses.append(AppClass)
+            print("imported app with name:", appName, index)
+            return appClasses
+        # pass #loading stuff
+        else:
+            print("[WARNING] Failed app loading because there is no set root frame to load into")
+    except Exception as e:
+        print(f"[{appName}][Crash] Error occured: {e}")
+        warnModule.warn(f"{appName} Crashed!", f"{appName} Has encountered an error while loading, check logs for more details", (used_res_x, used_res_y))
