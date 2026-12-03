@@ -79,6 +79,10 @@ def getTime():
 
     return completeTime
 
+
+def GetNotifications():
+    with open(jsNot, "r", encoding="utf-8") as e: return json.load(e)
+
 def AddNotification(notification, appName):
     global cachedNotifs
 
@@ -87,7 +91,7 @@ def AddNotification(notification, appName):
    # print(currJson)
 
 
-    NotifId = len(cachedNotifs)+1
+    NotifId = len(GetNotifications())+1
     currJson[NotifId] = {
         "app": appName,
         "data": notification,
@@ -100,16 +104,14 @@ def AddNotification(notification, appName):
         "time": getTime()
     }
     with open(jsNot, "w", encoding="utf-8") as e: json.dump(currJson, e, indent=4)
+    print("AddC")
     notifAddedCallback(NotifId)
 
 def GetDataById(id):
-    with open(jsNot, "r", encoding="utf-8") as e: 
-        conts = json.load(e)
-        if e in conts: return conts[e]
-        return None
+    conts = GetNotifications()
+    if id in conts: return conts[id]
+    return None
 
-def GetNotifications():
-    with open(jsNot, "r", encoding="utf-8") as e: return json.load(e)
 
 def ClearNotifications():
     for i in GetNotifications():
@@ -160,8 +162,8 @@ def loadNotificationsDrawer(root, cached, max=5,  fw=450):
         contents = data["data"]
         appName = data["app"]
         notifTime = data["time"]
-
-        placeFrame = ctk.CTkFrame(root, width=fw-50, height=fh)
+        frameW = fw-50
+        placeFrame = ctk.CTkFrame(root, width=frameW, height=fh)
         yForm = 10+(index*fh)+(index*10) #index*10 is for offset
         placeFrame.pack(anchor="w", padx=(25, 0), pady=(10, 0))
 
@@ -186,10 +188,23 @@ def loadNotificationsDrawer(root, cached, max=5,  fw=450):
         contentsLbl = ctk.CTkLabel(placeFrame, text=contents)
         contentsLbl.place(x=55, y=25)
 
+        def OpenCl():
+            appSMod.OpenApp(appName, None, cached)
+
+        openBtn = ctk.CTkButton(placeFrame, text="→", width=10, height=10, command=OpenCl)
+        openBtn.place(x=frameW-25, y=fh-25)
+
         index += 1
 
 
-def cleanDrawer(root, exception):
+def selectItems(root, excpt):
+    res = []
     for i in root.winfo_children():
-        if i != exception:
+        if not i in excpt:
+            res.append()
+
+
+def cleanDrawer(root, exceptions):
+    for i in root.winfo_children():
+        if not i in exceptions:
             i.destroy()
