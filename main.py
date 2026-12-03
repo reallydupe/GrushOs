@@ -8,10 +8,38 @@ import libs.appSupport as aps
 import libs.tempVarStorage as TVS 
 import libs.notif_service as nServ
 import os
+import libs.injectWarning as injv
+import json
+
+ctk.set_appearance_mode("dark")
 
 currentDir = pathlib.Path(__file__).parent
 imgsFolder = currentDir / "imgs"
 appsFolder = currentDir / "apps"
+
+osConf = currentDir / "osConf.json"
+
+AppDRoam = os.getenv('APPDATA')
+AppDRoot = pathlib.Path(AppDRoam).parent
+AppDLocal = AppDRoot / "Local"
+storage_F = AppDLocal / "GrushOs"
+
+osConf = storage_F / "osConf.json"
+
+
+loadedConf = {}
+
+if osConf.exists():
+    with open(osConf, "r", encoding="utf-8") as e:
+        print("Config loaded")
+        loadedConf = json.load(e)
+else:
+    print("[WARN] Config file not found, loading defaults")
+    loadedConf["lscreen"] = True
+    loadedConf["npopup"] = True
+    with open(osConf, "w", encoding="utf-8") as e:
+        loadedConf = json.dump(loadedConf, e)
+
 
 ico_placeholder = imgsFolder / "placeholder_icon.png"
 
@@ -55,8 +83,8 @@ bgPil = Image.open(bg)
 
 navbarImgs = [recentImg, homeImg, backImg, nPil]
 
-used_res_x = 480
-used_res_y = 640
+used_res_x = 480 #480
+used_res_y = 640 #640
 
 NavbarIco = 30
 totalNavbarIco = 3
@@ -86,6 +114,21 @@ root.title(f"🍐                                           project: Pear beta")
 root.geometry(f"{used_res_x}x{used_res_y}")
 #TVS.rw = used_res_x
 #TVS.rh = used_res_y
+
+#----------loading screen----------
+logo = imgsFolder / "logo_white.png"
+
+bootFrame = None
+if loadedConf["lscreen"] == True:
+    logo_size = 400
+    pilll = Image.open(logo)
+    ctkImg = ctk.CTkImage(dark_image=pilll, light_image=pilll, size=(logo_size, logo_size+50))
+
+    bootFrame = ctk.CTkLabel(root, bg_color="black", fg_color="black", width=logo_size, height=logo_size+50, image=ctkImg, text="")
+    bootFrame.place(x=50, y=50)
+    bootFrame.lift()
+
+    root.update()
 
 main_frame = ctk.CTkFrame(root, width=used_res_x, height=used_res_y)
 TVS.SetRoot(main_frame)
@@ -162,7 +205,7 @@ def appClose():
     isAppOpened = False
 
 move_queue = {}  #format = Elelement: YPos
-
+move_queueN = {}
 
 
 blackScreenMode = False
@@ -178,19 +221,103 @@ isAppOpened = False
 targetNotifY = 0
 timeSinceLastTick = 0
 
-def notifAdded(unused=None):
-    #unused thing is the notification id
-    nServ.cleanDrawer(notif_bar, None)
+notif_rem_q = {}
+cachedClasses = []
+def notifAdded(NotifId=None):
+    global move_queueN
+    global cachedClasses
+    global notif_rem_q
+    if NotifId != None and loadedConf["npopup"] == True:
+        notif_data_c = nServ.GetDataById(NotifId)
+        print("Notif added, id:", NotifId)
+        print("data:", notif_data_c)
+
+        if notif_data_c == None: return
+
+        fromA = notif_data_c["app"]
+        NConts = notif_data_c["data"]
+        NTime = notif_data_c["time"]
+
+   #     print("Formatted:")
+   #     print("From:", fromA)
+   #     print("Data:", NConts)
+   #     print("Timestamp:", NTime)
+
+        nwdth = used_res_x-100
+
+        tr_col = "#000001"
+
+        notif_frame = ctk.CTkFrame(root, width=nwdth, height=75, fg_color="white", bg_color="white", corner_radius=10, background_corner_colors=(tr_col, tr_col, tr_col, tr_col))
+        notif_frame.place(x=50, y=-50)
+
+        pws.set_opacity(notif_frame, color=tr_col)
+
+        appIco = aps.GetAppIcon(fromA, cachedClasses)
+
+        i_d = appIco["dark"]
+        i_l = appIco["light"]
+
+        IcoS = 25
+
+        ctkImgb = ctk.CTkImage(light_image=Image.open(i_l), dark_image=Image.open(i_d), size=(IcoS, IcoS))
+
+        appIcoL = ctk.CTkLabel(notif_frame, width=IcoS, height=IcoS, image=ctkImgb, text="")
+        appIcoL.place(x=0, y=2.5)
+
+        FromAppLbl = ctk.CTkLabel(notif_frame, width=100, height=15, text=fromA, text_color="black", anchor="nw")
+        FromAppLbl.place(x=IcoS+5, y=5)
+
+        TimeLbl = ctk.CTkLabel(notif_frame, height=15, text=NTime, text_color="black")
+        TimeLbl.place(x=nwdth-50, y=5)
+
+        Contents = ctk.CTkLabel(notif_frame, height=45, width=nwdth, text=NConts, text_color="black", font=("Arial", 15), anchor="nw")
+        Contents.place(x=0, y=25)
+
+        ylevel = 75-25
+
+        def DismissNotif():
+            if notif_frame in move_queueN:
+                move_queueN.pop(notif_frame)
+            if notif_frame in notif_rem_q:
+                notif_rem_q.pop(notif_frame)
+
+            notif_frame.destroy()
+
+        def openNotif():
+            aps.OpenApp(fromA, None, cachedClasses)
+            DismissNotif()
+        
+
+        dismissBtn = ctk.CTkButton(notif_frame, height=10, width=(nwdth/2)-10, text="dismiss", command=DismissNotif)
+        dismissBtn.place(x=5, y=ylevel)
+
+        openBtn = ctk.CTkButton(notif_frame, height=10, width=(nwdth/2)-10, text="open", command=openNotif)
+        openBtn.place(x=((nwdth/2)+7), y=ylevel)
+
+        notif_rem_q[notif_frame] = 0
+
+        move_queueN[notif_frame] = 10
+
+        notif_frame.lift()
+
+
+
+    nServ.cleanDrawer(notif_bar, [None])
     nServ.loadNotificationIcons(notif_bar, 8, cachedClasses)
+
+def notifRemoved(unused=None):
+    nServ.cleanDrawer(notif_bar, [None])
+    nServ.loadNotificationIcons(notif_bar, 8, cachedClasses)
+
 
 def AppActReg():
     global isAppOpened
     print("App Opened")
     isAppOpened = True
-    notifAdded()
+#    notifAdded()
     
 
-cachedClasses = []
+
 if appsLoaded == False:
     indx = 0
     for entry in os.scandir(appsFolder):
@@ -203,31 +330,43 @@ if appsLoaded == False:
 excptBtn = None
 notifDrawer = None
 drawer_stat = False
+clrNotif = None
 
 def close_drawer():
     global move_queue
     global notifDrawer
     global excptBtn
     global drawer_stat
+    global clrNotif
 
-    nServ.cleanDrawer(notifDrawer, excptBtn)
+    nServ.cleanDrawer(notifDrawer, [excptBtn, clrNotif])
     move_queue[notifDrawer]=-used_res_y-20
     
     drawer_stat = False
     print(move_queue)
 
+prevNotifCache = nServ.GetNotifications()
+
+def clean_dr():
+    global prevNotifCache
+   # prevNotifCache = {}
+    nServ.ClearNotifications()
+    notifRemoved()
+    close_drawer()
 
 def drawer_Open():
+    global clrNotif
     global excptBtn
     global notifDrawer
     global drawer_stat
     if drawer_stat == True: return
     if notifDrawer == None: notifDrawer = ctk.CTkScrollableFrame(root, width=used_res_x-30, height=used_res_y, fg_color="white")
     if excptBtn == None: excptBtn=ctk.CTkButton(notifDrawer, text="Close", command=close_drawer)
+    if clrNotif == None: clrNotif=ctk.CTkButton(notifDrawer, text="Clear", command=clean_dr)
     excptBtn.pack(anchor="w", padx=(25, 0), pady=(10, 0))
+    clrNotif.pack(anchor="w", padx=(25, 0), pady=(10, 0))
     pws.set_opacity(notifDrawer._parent_frame, value=0.7)
     notifDrawer.place(x=15, y=-used_res_y)
-
 
     nServ.loadNotificationsDrawer(notifDrawer, cachedClasses, 10)
 
@@ -236,10 +375,12 @@ def drawer_Open():
     
     drawer_stat = True
 
-
+def backActivity():
+    aps.Back(cachedClasses)
 
 boundFuncsByIndx = {  #[recentImg, homeImg, backImg, notifButton]
     2: appClose,
+    3: backActivity,
     4: drawer_Open
 
 }
@@ -266,10 +407,32 @@ nServ.loadNotificationIcons(notif_bar, 8, cachedClasses)
 
 
 
-nServ.bindNotifAdded(notifAdded)
-nServ.bindNotifRemoved(notifAdded)
+#nServ.bindNotifAdded(notifAdded)
+#nServ.bindNotifRemoved(notifRemoved)
+
+if bootFrame != None:
+    bootFrame.destroy()
 
 
+
+def compareTable(table1, table2):
+    if len(table1) != len(table2):
+        return True
+    else:
+        for i in table1:
+            if not i in table2:
+                return True
+            else:
+                tb2Conts = table2[i]
+                tb1Conts = table1[i]
+
+                for i in tb1Conts:
+                    if not i in tb2Conts: return True
+                    if tb1Conts[i] != tb2Conts[i]: return True
+
+    return False
+
+notif_pop_ticks = 250 
 
 def Upd():
     global timeLbl
@@ -281,8 +444,50 @@ def Upd():
     global isAppOpened
     global timeSinceLastTick
     global move_queue
+    global prevNotifCache
+    global move_queueN
+    global notif_rem_q
+    global notif_pop_ticks
+    
     timeSinceLastTick += 1
    # pws.set_opacity(main_frame, currentOpacity)
+
+    if timeSinceLastTick >= 10:
+      #  print("a")
+        currentInfo = nServ.GetNotifications()
+      #  print(currentInfo)
+        if compareTable(currentInfo, prevNotifCache):
+#            print("Notification status changed:\n\n", currentInfo, "\n\n", prevNotifCache)
+            l1 = len(currentInfo)
+            l2 = len(prevNotifCache)
+
+            print(l1, l2)
+
+            if l1 > l2:
+#                print("Added")
+                #probably a new notification got added
+                adddedNotifIds = []
+                for i in currentInfo:
+                    if not i in prevNotifCache:
+                        adddedNotifIds.append(i)
+
+                print("ids:", adddedNotifIds)
+
+                for i in adddedNotifIds:
+                    notifAdded(i)
+            elif l1 < l2:
+#                print("removed")
+                #something got deleted then
+                notifRemoved()
+            prevNotifCache = currentInfo
+        timeSinceLastTick = 0
+
+    for i in notif_rem_q:
+        num = notif_rem_q[i]
+        if num > notif_pop_ticks:
+            if i != None: i.destroy()
+        else:
+            notif_rem_q[i] = num + 1
 
 #    print("mkv", move_queue)
     try:
@@ -305,13 +510,24 @@ def Upd():
                 move_queue.pop(element)
     except Exception as e: pass #well, too bad
 
-    if timeSinceLastTick >= 0:
-        if isAppOpened == True:
-            targetNotifY = -100
-            timeSinceLastTick = 0
-        else:
-            timeSinceLastTick = 0
-            targetNotifY = 0
+    try:
+        for element in move_queueN:
+            plinf = element.place_info()
+            TargetYPos = move_queueN[element]
+            CurrentyPos = int(plinf.get("y"))
+
+            if CurrentyPos < TargetYPos:
+                element.place(y=CurrentyPos+5)
+            elif CurrentyPos > TargetYPos:
+                element.place(y=CurrentyPos-5)
+            elif CurrentyPos == TargetYPos:
+                move_queueN.pop(element)
+    except Exception as e: pass #well, too bad
+    
+    if isAppOpened == True:
+        targetNotifY = -100
+    else:
+        targetNotifY = 0
 
     plcInf = notif_bar.place_info()
     plcY = int(plcInf.get("y"))
@@ -320,6 +536,8 @@ def Upd():
         notif_bar.place(y=plcY+1)
     elif plcY > targetNotifY:
         notif_bar.place(y=plcY-1)
+
+    if len(cachedClasses) > 0 and cachedClasses != None:  aps.updatetick(cachedClasses)
 
    # if TVS.getRoot() != None and appsLoaded == False:
    #     print(TVS.getRoot(), appsLoaded)
