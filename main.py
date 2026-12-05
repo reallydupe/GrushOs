@@ -17,7 +17,9 @@ currentDir = pathlib.Path(__file__).parent
 imgsFolder = currentDir / "imgs"
 appsFolder = currentDir / "apps"
 
-osConf = currentDir / "osConf.json"
+sysJson = currentDir / "sys_varibles.json"
+#sys_varibles
+osConfG = currentDir / "osConf.json"
 
 AppDRoam = os.getenv('APPDATA')
 AppDRoot = pathlib.Path(AppDRoam).parent
@@ -42,11 +44,6 @@ else:
 
 
 ico_placeholder = imgsFolder / "placeholder_icon.png"
-
-AppDRoam = os.getenv('APPDATA')
-AppDRoot = pathlib.Path(AppDRoam).parent
-AppDLocal = AppDRoot / "Local"
-storage_F = AppDLocal / "GrushOs"
 
 os.makedirs(storage_F, exist_ok=True)
 
@@ -78,7 +75,18 @@ bt_ico_full = Image.open(battery_ico_full_p)
 ctkForm_battery = ctk.CTkImage(light_image=bt_ico_full, dark_image=bt_ico_full, size=(75, 75))
 
 #-----other-----
-bg = imgsFolder / "bg.png"
+defaultBg = imgsFolder / "bg.png"
+
+loaded_os_conf = {}
+if not osConfG.exists():
+    loaded_os_conf["currentBg"] = f"{defaultBg}"
+    with open(osConfG, "w", encoding="utf-8") as e:
+        json.dump(loaded_os_conf, e)
+else:
+    with open(osConfG, "r", encoding="utf-8") as e:
+        loaded_os_conf = json.load(e)
+
+bg = loaded_os_conf["currentBg"]
 bgPil = Image.open(bg)
 
 navbarImgs = [recentImg, homeImg, backImg, nPil]
@@ -434,6 +442,7 @@ def compareTable(table1, table2):
 
 notif_pop_ticks = 250 
 
+currentBgCache = loaded_os_conf["currentBg"]
 def Upd():
     global timeLbl
     global currentOpacity
@@ -448,11 +457,25 @@ def Upd():
     global move_queueN
     global notif_rem_q
     global notif_pop_ticks
+    global currentBgCache
+
+    #osConf
     
     timeSinceLastTick += 1
    # pws.set_opacity(main_frame, currentOpacity)
 
     if timeSinceLastTick >= 10:
+        with open(osConfG, "r", encoding="utf-8") as e:
+            loadedTB = json.load(e)
+          #  print("lllllllddddd", loadedTB)
+            if loadedTB["currentBg"] != currentBgCache and loadedTB["currentBg"] != None:
+                currentBgCache = loadedTB["currentBg"]
+
+                pilOpen = Image.open(currentBgCache)
+                newBgCtk = ctk.CTkImage(light_image=pilOpen, dark_image=pilOpen, size=(used_res_x, used_res_y))
+                bgFrame.configure(image=newBgCtk)
+            #currentBgCache
+
       #  print("a")
         currentInfo = nServ.GetNotifications()
       #  print(currentInfo)
