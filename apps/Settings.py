@@ -7,6 +7,7 @@ import datetime as dt
 import json
 from PIL import Image
 import json
+import os
 
 def AppIdenf():
     return True # if hidden from desktop should be False, currently unused
@@ -24,7 +25,12 @@ wpdP = Image.open(wp_def)
 wprP = Image.open(wp_red)
 wpSP = Image.open(wp_sce)
 
-osConfJsonSp = rootF / "osConf.json"
+AppDRoam = os.getenv('APPDATA')
+AppDRoot = Path(AppDRoam).parent
+AppDLocal = AppDRoot / "Local"
+storage_F = AppDLocal / "GrushOs"
+
+osConfJsonSp = storage_F / "osConfSys.json"
 
 datastor = rootF / "osInfo.json"
 
