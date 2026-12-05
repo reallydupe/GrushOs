@@ -19,13 +19,15 @@ appsFolder = currentDir / "apps"
 
 sysJson = currentDir / "sys_varibles.json"
 #sys_varibles
-osConfG = currentDir / "osConf.json"
-
 AppDRoam = os.getenv('APPDATA')
 AppDRoot = pathlib.Path(AppDRoam).parent
 AppDLocal = AppDRoot / "Local"
+
+
+
 storage_F = AppDLocal / "GrushOs"
 
+osConfG = storage_F / "osConfSys.json"
 osConf = storage_F / "osConf.json"
 
 
@@ -79,6 +81,7 @@ defaultBg = imgsFolder / "bg.png"
 
 loaded_os_conf = {}
 if not osConfG.exists():
+    print('Os config BG is not existing, loading defaults')
     loaded_os_conf["currentBg"] = f"{defaultBg}"
     with open(osConfG, "w", encoding="utf-8") as e:
         json.dump(loaded_os_conf, e)
