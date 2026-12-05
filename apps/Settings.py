@@ -5,7 +5,6 @@ import importlib.util
 import sys
 import datetime as dt
 import json
-from screeninfo import get_monitors
 from PIL import Image
 import json
 
