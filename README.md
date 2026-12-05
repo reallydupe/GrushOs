@@ -24,3 +24,5 @@ pip install customtkinter pillow threading pywinstyles
 (also threading is for the config window so if you don't need it you can cut it out, its at ~line 121)
 
 Idk what else to put here so bye
+
+(Oh btw the wood texture on the new sceumorphism wallpaper is from texture labs: https://texturelabs.org/textures/wood_189/)
