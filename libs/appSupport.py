@@ -12,6 +12,11 @@ used_res_x = 480
 used_res_y = 640
 
 currentFolder = Path(__file__).parent
+
+
+if getattr(sys, 'frozen', False):
+    currentFolder = Path(sys.executable).resolve().parent / "libs"
+
 root = currentFolder.parent
 
 imgs = root / "imgs"
