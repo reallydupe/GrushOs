@@ -31,7 +31,7 @@ AppDLocal = AppDRoot / "Local"
 
 
 storage_F = AppDLocal / "GrushOs"
-
+os.makedirs(storage_F, exist_ok=True)
 osConfG = storage_F / "osConfSys.json"
 osConf = storage_F / "osConf.json"
 
@@ -51,8 +51,6 @@ else:
 
 
 ico_placeholder = imgsFolder / "placeholder_icon.png"
-
-os.makedirs(storage_F, exist_ok=True)
 
 notifJs = storage_F / "notif_storage.json"
 
