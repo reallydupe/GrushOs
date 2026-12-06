@@ -10,10 +10,15 @@ import libs.notif_service as nServ
 import os
 import libs.injectWarning as injv
 import json
+import sys
 
 ctk.set_appearance_mode("dark")
 
 currentDir = pathlib.Path(__file__).parent
+
+if getattr(sys, 'frozen', False): #pyinstaller'd then
+    currentDir = pathlib.Path(sys.executable).resolve().parent
+
 imgsFolder = currentDir / "imgs"
 appsFolder = currentDir / "apps"
 
