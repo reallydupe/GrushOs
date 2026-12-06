@@ -24,6 +24,8 @@ def load_source(modname, filename):
 
 
 rootDir = Path(__file__).parent.parent
+if getattr(sys, 'frozen', False):
+    rootDir = Path(sys.executable).resolve().parent
 jsNot = rootDir / "notif_storage.json"
 libDir = rootDir / "libs"
 appLoadLib = libDir / "appSupport.py"
