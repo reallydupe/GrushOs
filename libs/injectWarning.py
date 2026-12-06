@@ -41,7 +41,7 @@ def warn(title, contents, res, callback=None, oneBtn=True):
 
     def OnthingN():
         mainF.destroy()
-        if callable != None: callback(False)
+        if callback != None: callback(False)
 
     if oneBtn == True:
         confBtn = ctk.CTkButton(mainF, width=(wdth/2)-10, height=20, text="Okay", command=onThing1)
