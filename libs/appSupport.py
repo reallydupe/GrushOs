@@ -86,6 +86,9 @@ def OpenApp(App, unused, cache=None):
         appClass.appFrame.place(x=fx, y=fy)
         pws.set_opacity(appClass.appFrame, 0)
 
+        if appClass != None and hasattr(appClass, "onOpen") and callable(appClass.onOpen):
+            appClass.onOpen()
+
         uuh = 0
         for _ in range(1, 10):
             uuh += 0.1
@@ -246,7 +249,9 @@ def load_app(appFile, frame=rootF, hidden=False, index=0, yoff=0, onOpen=None):
                         warnModule.warn(f"{appName} Crashed!", f"{appName} Has encountered an error, check logs for more details", (used_res_x, used_res_y))
                 
                 appButton = ctk.CTkButton(frame, width=IconSize, height=IconSize, text="", command=TempF, fg_color="#000001", hover=False, corner_radius=0)
+                appButton.appIco = True
                 appLabel = ctk.CTkLabel(frame, width=50, height=15, text=appName, fg_color="#000001", bg_color="#000001", font=("Arial", 13))
+                appLabel.appIco = True
                 pws.set_opacity(appButton, color="#000001")
                 pws.set_opacity(appLabel, color="#000001")
                 if ctkImg != None:
@@ -267,5 +272,5 @@ def load_app(appFile, frame=rootF, hidden=False, index=0, yoff=0, onOpen=None):
         else:
             print("[WARNING] Failed app loading because there is no set root frame to load into")
     except Exception as e:
-        print(f"[{appName}][Crash] Error occured: {e}")
-        warnModule.warn(f"{appName} Crashed!", f"{appName} Has encountered an error while loading, check logs for more details", (used_res_x, used_res_y))
+        print(f"[{appFile}][Crash] Error occured: {e}")
+        warnModule.warn(f"{appFile} Crashed!", f"{appFile} Has encountered an error while loading, check logs for more details", (used_res_x, used_res_y))
