@@ -2,6 +2,7 @@ import pywinstyles as pws
 import customtkinter as ctk
 import threading
 from PIL import Image
+from PIL import ImageGrab
 import pathlib
 import datetime
 import libs.appSupport as aps
@@ -32,6 +33,7 @@ AppDLocal = AppDRoot / "Local"
 
 storage_F = AppDLocal / "GrushOs"
 os.makedirs(storage_F, exist_ok=True)
+
 osConfG = storage_F / "osConfSys.json"
 osConf = storage_F / "osConf.json"
 
@@ -51,6 +53,8 @@ else:
 
 
 ico_placeholder = imgsFolder / "placeholder_icon.png"
+
+
 
 notifJs = storage_F / "notif_storage.json"
 
@@ -332,14 +336,16 @@ def AppActReg():
     
 
 
-if appsLoaded == False:
+def loadApps():
     indx = 0
     for entry in os.scandir(appsFolder):
         if entry.is_file():
             print(entry.path)
             cachedClasses = aps.load_app(entry.path, main_frame, False, indx, notif_height+15, AppActReg)
-        indx += 1
-    appsLoaded = True
+            indx += 1
+
+
+loadApps()
 
 excptBtn = None
 notifDrawer = None
@@ -392,7 +398,30 @@ def drawer_Open():
 def backActivity():
     aps.Back(cachedClasses)
 
+screen_dir = currentDir / "screenshots"
+
+def screen():
+    global screen_dir
+    os.makedirs(screen_dir, exist_ok=True)
+
+    root.update_idletasks()
+    root.update()
+
+    x = root.winfo_rootx()
+    y = root.winfo_rooty()
+    w = root.winfo_width()
+    h = root.winfo_height()
+
+    img = ImageGrab.grab(bbox=(x, y, x + w, y + h))
+
+    filename = datetime.datetime.now().strftime("screenshot_%Y%m%d_%H%M%S.png")
+    path = os.path.join(screen_dir, filename)
+    img.save(path)
+    nServ.AddNotification("Screenshot taken", "System UI")
+    print("taken")
+
 boundFuncsByIndx = {  #[recentImg, homeImg, backImg, notifButton]
+    1: screen,
     2: appClose,
     3: backActivity,
     4: drawer_Open
@@ -448,7 +477,16 @@ def compareTable(table1, table2):
 
 notif_pop_ticks = 250 
 
+def countFiles():
+    indx = 0
+    for entry in os.scandir(appsFolder):
+        if entry.is_file():
+            indx += 1
+    return indx
+
 currentBgCache = loaded_os_conf["currentBg"]
+
+app_cnt = countFiles()
 def Upd():
     global timeLbl
     global currentOpacity
@@ -464,13 +502,21 @@ def Upd():
     global notif_rem_q
     global notif_pop_ticks
     global currentBgCache
+    global app_cnt
 
     #osConf
-    
     timeSinceLastTick += 1
    # pws.set_opacity(main_frame, currentOpacity)
 
-    if timeSinceLastTick >= 10:
+    if timeSinceLastTick >= 25:
+        cf = countFiles()
+        if app_cnt != cf:
+            for i in main_frame.winfo_children():
+               if hasattr(i, "appIco") and i.appIco == True:
+                    i.destroy()
+               print(i)
+            loadApps()
+            app_cnt = cf
         with open(osConfG, "r", encoding="utf-8") as e:
             loadedTB = json.load(e)
           #  print("lllllllddddd", loadedTB)
