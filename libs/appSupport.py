@@ -7,6 +7,9 @@ import importlib.machinery
 import sys
 from PIL import Image
 import time
+from pygame import mixer
+
+mixer.init()
 
 used_res_x = 480
 used_res_y = 640
@@ -36,6 +39,10 @@ def load_source(modname, filename):
     return module
 
 warnModule = load_source("Wmod", f"{warnInjectFile}")
+
+def play_sound(soundFile):
+    mixer.music.load(soundFile)
+    mixer.music.play()
 
 def load_source_for_conf(modname, filename):
     if modname in sys.modules:
@@ -193,22 +200,17 @@ def load_app(appFile, frame=rootF, hidden=False, index=0, yoff=0, onOpen=None):
     try:
         if (rootF != None or frame != None) and ((index // grid_MaxTY) <= grid_MaxTX):
             print(frame)
-            
-            fileConts = ""
-            #with open(appFile, "r", encoding = 'utf-8') as e:
-            #    fileConts = e.read()
-            #print(fileConts)
-            #with open(currentFolder / "tempAppFile.py", "w", encoding = 'utf-8') as e:
-            #    e.write(fileConts)
+
             AppTemp = load_source("appTemp", str(appFile))
             AppClass = AppTemp.App
             pws.set_opacity(AppClass.appFrame, 0)
-        #  try:
-        #      if AppClass.frameAutoResize == True:
-        #          hg, hy = tempVars.GetStuff()
-        #          AppClass.appFrame.configure(width=hg, height=hy)
-        #  except Exception as e:
-        #      print(f"[ERROR] Failed auto resizing because of: {e}")
+            try:
+                if AppClass.frameAutoResize == True:
+                    hg, hy = tempVars.GetStuff()
+                    AppClass.appFrame.configure(width=hg, height=hy)
+            except Exception as e:
+               print(f"[ERROR] Failed auto resizing because of:", e)
+
             appClasses[appFile] = AppClass
             if hidden != True:
                 singleIcon = False
@@ -263,6 +265,7 @@ def load_app(appFile, frame=rootF, hidden=False, index=0, yoff=0, onOpen=None):
                 xpl = (tx*IconSize)+(5*tx)
                 ypl = (ty*IconSize)+yoff+(20*ty)
                 print("loading", appName, tx, ty, (tx*IconSize), (ty*IconSize)+yoff)
+                print("icons:", appIcons)
                 appButton.place(x=xpl, y=ypl)
                 appLabel.place(x=xpl+5, y=(ypl+IconSize)+5)
             loadedAppClasses.append(AppClass)
