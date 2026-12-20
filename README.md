@@ -1,4 +1,4 @@
-#Grush Os
+# Grush Os
 
 Hi, thanks for checking out this project
 This isn't really an os, its just a python ctk "os" like thingy i made
@@ -21,7 +21,7 @@ Oh also do:
 
 pip install customtkinter pillow threading pywinstyles pygithub pygame
 
-# pygame is for audio playback suppport (function in the appSuport.py)
+pygame is for audio playback suppport (function in the appSuport.py)
 
 (also threading is for the config window so if you don't need it you can cut it out, its at ~line 121)
 
