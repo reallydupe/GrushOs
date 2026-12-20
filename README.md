@@ -14,12 +14,14 @@ claude_yt - AI Generated claude port of yt to this
 
 example - self-explanatory
 
-grushstor - meant to be an app store but im too lazy to get servers or figure out github repo stuff
+grushMarket - app store thing, uses a separate repo for app fetching. Finally working
 
 
 Oh also do:
 
-pip install customtkinter pillow threading pywinstyles pygithub
+pip install customtkinter pillow threading pywinstyles pygithub pygame
+
+# pygame is for audio playback suppport (function in the appSuport.py)
 
 (also threading is for the config window so if you don't need it you can cut it out, its at ~line 121)
 
