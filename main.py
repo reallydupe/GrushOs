@@ -342,12 +342,18 @@ def AppActReg():
 
 
 def loadApps():
+    global cachedClasses
     indx = 0
     for entry in os.scandir(appsFolder):
         if entry.is_file():
             print(entry.path)
             cachedClasses = aps.load_app(entry.path, main_frame, False, indx, notif_height+15, AppActReg)
             indx += 1
+        elif entry.is_dir():
+            contents = os.scandir(entry)
+            for i in contents:
+                if i.is_file() and i.name == "main.py":
+                    cachedClasses = aps.load_app(i.path, main_frame, False, indx, notif_height+15, AppActReg)
 
 
 loadApps()
@@ -401,6 +407,7 @@ def drawer_Open():
     drawer_stat = True
 
 def backActivity():
+    print(cachedClasses)
     aps.Back(cachedClasses)
 
 screen_dir = currentDir / "screenshots"
