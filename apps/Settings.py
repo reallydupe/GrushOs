@@ -122,13 +122,24 @@ def BgChanger():
     BgCHFr = ctk.CTkFrame(App.appFrame, width=wh, height=hg, corner_radius=0)
     BgCHFr.place(x=0, y=0)
 
+    def gtg():
+        with open(osConfJsonSp, "r", encoding="utf-8") as e:
+            currentSf = json.load(e)
+        with open(osConfJsonSp, "w", encoding="utf-8") as e:
+            modeT = currentSf["christmasMode"]
+            currentSf["christmasMode"] = not modeT
+            json.dump(currentSf, e)
+
+    tgA = ctk.CTkButton(BgCHFr, height=15, width=30, text="Toggle christmas mode (requires restart)", command=gtg).place(x=5, y=15/2)
+
     def BgChangeFunc(Obj):
+        currentSf = {}
+        with open(osConfJsonSp, "r", encoding="utf-8") as e:
+            currentSf = json.load(e)
         with open(osConfJsonSp, "w", encoding="utf-8") as e:
             if Obj != None and Obj.path != None:
-                ttdict = {
-                    "currentBg": f"{Obj.path}"
-                }
-                json.dump(ttdict, e)
+                currentSf["currentBg"] = f"{Obj.path}"
+                json.dump(currentSf, e)
 
     defBgL = ctk.CTkButton(BgCHFr, width=prevWh, height=prevWh, image=wpdC, hover=False, text="", corner_radius=0, fg_color="transparent", command=lambda:BgChangeFunc(defBgL))
     defBgL.place(x=30, y=30)
