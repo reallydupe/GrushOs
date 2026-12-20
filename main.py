@@ -90,13 +90,19 @@ loaded_os_conf = {}
 if not osConfG.exists():
     print('Os config BG is not existing, loading defaults')
     loaded_os_conf["currentBg"] = f"{defaultBg}"
+    loaded_os_conf["christmasMode"] = False
     with open(osConfG, "w", encoding="utf-8") as e:
         json.dump(loaded_os_conf, e)
 else:
     with open(osConfG, "r", encoding="utf-8") as e:
         loaded_os_conf = json.load(e)
+    if not "christmasMode" in loaded_os_conf:
+        loaded_os_conf["christmasMode"] = False
+        with open(osConfG, "w", encoding="utf-8") as e:
+            json.dump(loaded_os_conf, e)
 
 bg = loaded_os_conf["currentBg"]
+
 bgPil = Image.open(bg)
 
 navbarImgs = [recentImg, homeImg, backImg, nPil]
@@ -117,6 +123,7 @@ rootConfWindow = None
 
 def Config_win():
     #TODO: Sinc the functions here to buttons when i start making the physical thing
+    # Eeh, probably implement serial reading from smth like an arduino for physical stuff
     global rootConfWindow
     rootConfWindow = ctk.CTk()
     rootConfWindow.title("Debug Conf")
@@ -182,9 +189,7 @@ pws.set_opacity(timeLbl, color="#000001")
 
 """
 TODO:
-Notifications
-manual installing
-custom app file format maybe?
+custom app file format maybe?  (need to work out zip extraction, probably will be done in the future)
 """
 
 #--Navbar icons--
@@ -484,7 +489,39 @@ def countFiles():
             indx += 1
     return indx
 
+import random
+
 currentBgCache = loaded_os_conf["currentBg"]
+isChr = loaded_os_conf["christmasMode"]
+
+#
+
+def createFlakeRn(height=250, size=5):
+    posX = random.randint(0, used_res_x)
+    posY = -random.randint(0, height)
+
+    trClr = "#000001"
+    snowFlake = ctk.CTkFrame(root, width=size, height=size, fg_color="white", bg_color=trClr, corner_radius=100, background_corner_colors=(trClr, trClr, trClr, trClr))
+    snowFlake.place(x=posX, y=posY)
+    pws.set_opacity(snowFlake, color=trClr)
+
+    return snowFlake
+
+def load_snow(maxAmount=25, height=250, size=5, created_snf = []): # def = 5
+    for i in range(maxAmount):
+        posX = random.randint(0, used_res_x)
+        posY = -random.randint(0, height)
+
+        trClr = "#000001"
+        snowFlake = ctk.CTkFrame(root, width=size, height=size, fg_color="white", bg_color=trClr, corner_radius=100, background_corner_colors=(trClr, trClr, trClr, trClr))
+        snowFlake.place(x=posX, y=posY)
+        pws.set_opacity(snowFlake, color=trClr)
+        created_snf.append(snowFlake)
+    return created_snf
+
+snowFl = None
+if isChr:
+    snowFl = load_snow(height=used_res_y+(used_res_y//2))
 
 app_cnt = countFiles()
 def Upd():
@@ -503,12 +540,35 @@ def Upd():
     global notif_pop_ticks
     global currentBgCache
     global app_cnt
+    global isChr
+    global snowFl
 
     #osConf
     timeSinceLastTick += 1
    # pws.set_opacity(main_frame, currentOpacity)
 
+    if timeSinceLastTick % 2 == 0:  #updates at ~30 fps
+        if isChr == True and snowFl != None:
+            for i in snowFl:
+                if i == None: continue
+                plinf = i.place_info()
+                #plx = int(plinf.get("x"))
+                ply = int(plinf.get("y"))
+
+                if ply > used_res_y:
+                    snowFl.remove(i)
+                    i.destroy()
+                    f = createFlakeRn()
+                    snowFl.append(f)
+                else:
+                    i.place(y=ply+random.randint(1, 5))
+        elif snowFl != None:
+            for i in snowFl:
+                i.destroy()
+            snowFl = []
+
     if timeSinceLastTick >= 25:
+
         cf = countFiles()
         if app_cnt != cf:
             for i in main_frame.winfo_children():
@@ -526,6 +586,15 @@ def Upd():
                 pilOpen = Image.open(currentBgCache)
                 newBgCtk = ctk.CTkImage(light_image=pilOpen, dark_image=pilOpen, size=(used_res_x, used_res_y))
                 bgFrame.configure(image=newBgCtk)
+          #  if loadedTB["christmasMode"] != isChr and loadedTB["christmasMode"] != None:
+          #      isChr = loadedTB["christmasMode"]
+          #      if isChr == True:
+          #          print("toggle")
+          #          snowFl = load_snow(height=used_res_y+(used_res_y//2))
+          #  else:
+          #      print(loadedTB["christmasMode"])
+          # buggy
+                
             #currentBgCache
 
       #  print("a")
